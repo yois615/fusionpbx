@@ -149,7 +149,7 @@ class transcribe_azure implements transcribe_interface {
 	/**
 	 * transcribe - speech to text
 	 */
-	public function transcribe() : string {
+	public function transcribe(?string $output_type = 'text') : string {
 
 		//get the content type
 		if (file_exists($this->path.'/'.$this->filename)) {
@@ -174,7 +174,7 @@ class transcribe_azure implements transcribe_interface {
 		$out = fopen('php://memory', 'w+');
 
 		if (isset($this->api_key) && $this->api_key != '') {
-			$url = "https://" . $this->region . ".api.cognitive.microsoft.com/speechtotext/transcriptions:transcribe?api-version=2025-10-15" . $this->language . "&format=detailed";
+			$url = "https://" . $this->region . ".api.cognitive.microsoft.com/speechtotext/transcriptions:transcribe?api-version=2025-10-15";
 			$file_path = $this->path . '/' . $this->filename;
 			$headers = [
 				"Content-type: multipart/form-data",
@@ -243,19 +243,24 @@ class transcribe_azure implements transcribe_interface {
 			if ($array === null) {
 				return 'invalid json';
 			}
-			else {
-				$this->message = $array['combinedPhrases'][0]['text'];
+
+			if ($output_type === 'json') {
+				$segments = [];
+				foreach ($array['phrases'] as $row) {
+					$segments[] = [
+						'speaker' => '0',
+						'start' => round($row['offsetMilliseconds'] / 1000, 3),
+						'end' => round(($row['offsetMilliseconds'] + $row['durationMilliseconds']) / 1000, 3),
+						'text' => $row['text'] ?? ''
+					];
+				}
+				$this->message = json_encode(['segments' => $segments], JSON_PRETTY_PRINT);
+			} else {
+				$this->message = $array['combinedPhrases'][0]['text'] ?? '';
 			}
-
 		}
 
-		//return the transcription
-		if (empty($this->message)) {
-			return '';
-		}
-		else {
-			return $this->message;
-		}
+		return $this->message;
 
 	}
 
