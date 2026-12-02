@@ -197,6 +197,9 @@ class transcribe_azure implements transcribe_interface {
 						'enabled' => true,
 						'task' => 'transcribe'
 					],
+					'diarization' => [
+						'enabled' => true
+					]
 				])
 			];
 
@@ -248,7 +251,7 @@ class transcribe_azure implements transcribe_interface {
 				$segments = [];
 				foreach ($array['phrases'] as $row) {
 					$segments[] = [
-						'speaker' => '0',
+						'speaker' => $row['speaker'] ?? '1',
 						'start' => round($row['offsetMilliseconds'] / 1000, 3),
 						'end' => round(($row['offsetMilliseconds'] + $row['durationMilliseconds']) / 1000, 3),
 						'text' => $row['text'] ?? ''
