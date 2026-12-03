@@ -48,7 +48,9 @@
 					local sql = [[SELECT count(*) as new_messages FROM v_voicemail_messages
 						WHERE domain_uuid = :domain_uuid
 						AND voicemail_uuid = :voicemail_uuid
-						AND (message_status is null or message_status = '') ]];
+						AND (message_status is null or message_status = '') 
+						AND message_audio_purged IS NOT TRUE
+						]];
 					local params = {domain_uuid = domain_uuid, voicemail_uuid = voicemail_uuid};
 					if (debug["sql"]) then
 						freeswitch.consoleLog("notice", "[voicemail] SQL: " .. sql .. "; params:" .. json.encode(params) .. "\n");
@@ -64,7 +66,9 @@
 						sql = [[SELECT count(*) as saved_messages FROM v_voicemail_messages
 							WHERE domain_uuid = :domain_uuid
 							AND voicemail_uuid = :voicemail_uuid
-							AND message_status = 'saved' ]];
+							AND message_status = 'saved'
+							AND message_audio_purged IS NOT TRUE
+							]];
 						local params = {domain_uuid = domain_uuid, voicemail_uuid = voicemail_uuid};
 						if (debug["sql"]) then
 							freeswitch.consoleLog("notice", "[voicemail] SQL: " .. sql .. "; params:" .. json.encode(params) .. "\n");
@@ -82,7 +86,9 @@
 						sql = [[SELECT count(*) as deleted_messages FROM v_voicemail_messages
 							WHERE domain_uuid = :domain_uuid
 							AND voicemail_uuid = :voicemail_uuid
-							AND message_status = 'deleted' ]];
+							AND message_status = 'deleted'
+							AND message_audio_purged IS NOT TRUE
+							]];
 						local params = {domain_uuid = domain_uuid, voicemail_uuid = voicemail_uuid};
 						if (debug["sql"]) then
 							freeswitch.consoleLog("notice", "[voicemail] SQL: " .. sql .. "; params:" .. json.encode(params) .. "\n");

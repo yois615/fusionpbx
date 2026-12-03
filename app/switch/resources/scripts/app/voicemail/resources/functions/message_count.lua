@@ -7,12 +7,14 @@ local message_count_by_uuid_sql = [[SELECT
   FROM v_voicemail_messages
   WHERE voicemail_uuid = :voicemail_uuid
   AND (message_status is null or message_status = '')
+  AND message_audio_purged IS NOT TRUE
 ) as new_messages,
 
 ( SELECT count(*)
   FROM v_voicemail_messages
   WHERE voicemail_uuid = :voicemail_uuid
   AND message_status = 'saved'
+  AND message_audio_purged IS NOT TRUE
 ) as saved_messages
 ]]
 
@@ -42,6 +44,7 @@ local message_count_by_id_sql = [[SELECT
   on v.voicemail_uuid = m.voicemail_uuid
   WHERE v.voicemail_id = :voicemail_id AND v.domain_uuid = :domain_uuid
   AND (m.message_status is null or m.message_status = '')
+  AND m.message_audio_purged IS NOT TRUE
 ) as new_messages,
 
 ( SELECT count(*)
@@ -49,6 +52,7 @@ local message_count_by_id_sql = [[SELECT
   on v.voicemail_uuid = m.voicemail_uuid
   WHERE v.voicemail_id = :voicemail_id AND v.domain_uuid = :domain_uuid
   AND m.message_status = 'saved'
+  AND m.message_audio_purged IS NOT TRUE
 ) as saved_messages
 ]]
 
