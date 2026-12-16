@@ -26,10 +26,11 @@
 	<section name="ui">
 		<entry name="rc_version">5</entry>
 		<entry name="read_and_agree_terms_and_privacy">1</entry>
+		<entry name="only_display_sip_uri_username" overwrite="true">1</entry>
 	</section>
 	<section name="app">
         <!-- Linphone Android v6+ ("Keep app alive using service") -->
-        <entry name="keep_alive_service" overwrite="true">1</entry>
+        <entry name="keep_service_alive" overwrite="true">1</entry>
 		<!-- Linphone Android v5 ("Enable service notification" / Background mode) -->
         <entry name="service_notification" overwrite="true">1</entry>
     </section>
@@ -55,6 +56,8 @@
 		<entry name="reg_proxy" overwrite="true">sip:{$row.user_id}@{$row.server_address}:{$row.sip_port};transport={$row.sip_transport}</entry>
 		<entry name="reg_identity" overwrite="true">"{$row.display_name}" sip:{$row.user_id}@{$row.server_address}:{$row.sip_port}</entry>
 		<!-- <entry name="reg_route" overwrite="true">sip:{$row.server_address}:{$row.sip_port}</entry> -->
+		<entry name="voicemail_uri" overwrite="true">sip:*97@{$row.server_address}:{$row.sip_port}</entry>
+		<entry name="mwi_server_uri" overwrite="true">sip:*97@{$row.server_address}:{$row.sip_port}</entry>
 		<entry name="realm" overwrite="true">{$row.server_address}</entry>
 		<entry name="reg_expires" overwrite="true">{$row.register_expires}</entry>
 		<entry name="reg_sendregister" overwrite="true">1</entry>
