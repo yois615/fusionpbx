@@ -939,7 +939,7 @@
 			$http_auth_username = $settings->get('provision', 'http_auth_username', '');
 			
 			if ($settings->get('provision', 'http_auth_enabled', true) && !empty($http_auth_username) && !empty($http_auth_password)) {
-				$auth_string = $http_auth_username.':'.$http_auth_password.'@';
+				$auth_string = $http_auth_username.':'.rawurlencode($http_auth_password).'@';
 			}
 			$content = "https://".$auth_string.$provision_domain_name.'/app/provision/index.php?address='.$device_address;
 		}
