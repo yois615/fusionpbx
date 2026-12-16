@@ -8,7 +8,7 @@
 		<entry name="nat_policy_ref" overwrite="true">xrcNnzyREll46fF0</entry>
 	</section>
 	<section name="misc">
-		<entry name="transient_provisioning" overwrite="true">1</entry>
+		<entry name="transient_provisioning">0</entry>
 		<!-- apply remote provisioning only once-->
 	</section>
 	<section name="nat_policy_default_values">
@@ -27,6 +27,12 @@
 		<entry name="rc_version">5</entry>
 		<entry name="read_and_agree_terms_and_privacy">1</entry>
 	</section>
+	<section name="app">
+        <!-- Linphone Android v6+ ("Keep app alive using service") -->
+        <entry name="keep_alive_service" overwrite="true">1</entry>
+		<!-- Linphone Android v5 ("Enable service notification" / Background mode) -->
+        <entry name="service_notification" overwrite="true">1</entry>
+    </section>
 {foreach $lines as $row}
 	<section name="nat_policy_{$row.line_number - 1}">
 		<entry name="ref">xrcNnzyREll46fF{$row.line_number - 1}</entry>
