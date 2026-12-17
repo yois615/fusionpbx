@@ -135,21 +135,21 @@
 			local digit = streamfile_stop_digit;
 			if bookmarks then
 				if not session:ready() or digit == "*" then
-					bookmarks:save(0, original_file_name, offset); end
+					bookmarks:save(0, file_name, offset);
 					break
 				elseif digit == "#" then
 					local prompt = sounds_dir .. "/" .. default_language .. "/" .. default_dialect .. "/" .. default_voice .. "/ivr/ivr-save_bookmark.wav";
 					local number = session:playAndGetDigits(1, 1, 3, 5000, "#", prompt, "", "^[1-9*]$");
 					if session:ready() and number and number:match("^[1-9]$") then
-						bookmarks:save(tonumber(number), original_file_name, offset);
+						bookmarks:save(tonumber(number), file_name, offset);
 					end
+				else
+					bookmarks:delete(0);
+					break
 				end
 			else
-				bookmarks:delete(0);
 				break
 			end
-		else
-			break
 		end
 	else
 		stream:write(file_name);

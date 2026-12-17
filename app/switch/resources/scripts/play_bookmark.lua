@@ -21,7 +21,7 @@ while session:ready() do
 	if not bookmark then
 		session:streamFile(prompt_dir .. "ivr/ivr-bookmark_missing.wav")
 	else
-		local offset = tonumber(bookmark.offset)
+		local offset = tonumber(bookmark.bookmark_offset)
 		if not bookmark.file_name or bookmark.file_name == "" or not offset or offset < 0 or offset > 2147483647 then
 			log.err("Invalid streamfile bookmark for slot " .. number)
 			break

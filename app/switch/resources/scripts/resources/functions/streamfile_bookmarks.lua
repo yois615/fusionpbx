@@ -13,7 +13,7 @@ function Bookmarks.new(domain_uuid, caller_id_number)
 end
 
 function Bookmarks:key(number)
-	return self.domain_uuid .. ":" .. #self.caller_id_number .. ":" .. self.caller_id_number .. ":" .. number
+	return self.domain_uuid .. ":" .. self.caller_id_number .. ":" .. number
 end
 
 function Bookmarks:delete(number)
