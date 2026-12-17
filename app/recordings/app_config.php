@@ -141,6 +141,14 @@
 		$apps[$x]['default_settings'][$y]['default_setting_value'] = '';
 		$apps[$x]['default_settings'][$y]['default_setting_enabled'] = "false";
 		$apps[$x]['default_settings'][$y]['default_setting_description'] = "Set the password required to create a recording (overrides recordings dialplan).";
+		$y++;
+		$apps[$x]['default_settings'][$y]['default_setting_uuid'] = "32161d77-0ebd-4931-abc3-485ac275029b";
+		$apps[$x]['default_settings'][$y]['default_setting_category'] = "recordings";
+		$apps[$x]['default_settings'][$y]['default_setting_subcategory'] = "use_bookmarks";
+		$apps[$x]['default_settings'][$y]['default_setting_name'] = "boolean";
+		$apps[$x]['default_settings'][$y]['default_setting_value'] = 'true';
+		$apps[$x]['default_settings'][$y]['default_setting_enabled'] = "false";
+		$apps[$x]['default_settings'][$y]['default_setting_description'] = "Use bookmarks for recordings.";
 
 	//schema details
 		$y=0;
@@ -223,5 +231,33 @@
 		$apps[$x]['db'][$y]['fields'][$z]['type']['sqlite'] = "text";
 		$apps[$x]['db'][$y]['fields'][$z]['type']['mysql'] = "char(36)";
 		$apps[$x]['db'][$y]['fields'][$z]['description']['en-us'] = "";
+		$y++;
+		$apps[$x]['db'][$y]['table']['name'] = "v_streamfile_bookmarks";
+		$apps[$x]['db'][$y]['table']['parent'] = "";
+		$z=0;
+		$apps[$x]['db'][$y]['fields'][$z]['name'] = "bookmark_key";
+		$apps[$x]['db'][$y]['fields'][$z]['type'] = "text";
+		$apps[$x]['db'][$y]['fields'][$z]['key']['type'] = "primary";
+		$z++;
+		$apps[$x]['db'][$y]['fields'][$z]['name'] = "domain_uuid";
+		$apps[$x]['db'][$y]['fields'][$z]['type']['pgsql'] = "uuid";
+		$apps[$x]['db'][$y]['fields'][$z]['type']['sqlite'] = "text";
+		$apps[$x]['db'][$y]['fields'][$z]['type']['mysql'] = "char(36)";
+		$z++;
+		$apps[$x]['db'][$y]['fields'][$z]['name'] = "caller_id_number";
+		$apps[$x]['db'][$y]['fields'][$z]['type'] = "text";
+		$z++;
+		$apps[$x]['db'][$y]['fields'][$z]['name'] = "bookmark_number";
+		$apps[$x]['db'][$y]['fields'][$z]['type'] = "integer";
+		$z++;
+		$apps[$x]['db'][$y]['fields'][$z]['name'] = "file_name";
+		$apps[$x]['db'][$y]['fields'][$z]['type'] = "text";
+		$z++;
+		$apps[$x]['db'][$y]['fields'][$z]['name'] = "bookmark_offset";
+		$apps[$x]['db'][$y]['fields'][$z]['type'] = "bigint";
+		$z++;
+		$apps[$x]['db'][$y]['fields'][$z]['name'] = "saved_epoch";
+		$apps[$x]['db'][$y]['fields'][$z]['type'] = "bigint";
+
 
 ?>

@@ -1,0 +1,5 @@
+<extension name="play_bookmark" number="*980" destination="true" context="${domain_name}" continue="false" app_uuid="8950c9d7-3ca7-486c-a9e1-9e93749eae15" enabled="false" order="445">
+	<condition field="destination_number" expression="^\*980$">
+		<action application="lua" data="play_bookmark.lua"/>
+	</condition>
+</extension>

@@ -15,6 +15,8 @@
 --get the variables
 	local domain_name = session:getVariable("domain_name");
 	local domain_uuid = session:getVariable("domain_uuid");
+	local bookmark_offset = session:getVariable("streamfile_bookmark_offset");
+	session:setVariable("streamfile_bookmark_offset", nil);
 
 --get the sounds dir, language, dialect and voice
 	local sounds_dir = session:getVariable("sounds_dir");
@@ -32,6 +34,7 @@
 	local dbh = Database.new('system');
 	local settings = Settings.new(dbh, domain_name, domain_uuid);
 	local storage_type = settings:get('recordings', 'storage_type', 'text') or '';
+	local use_bookmarks = settings:get('recordings', 'use_bookmarks', 'boolean') or false;
 
 	if (not temp_dir) or (#temp_dir == 0) then
 		temp_dir = settings:get('server', 'temp', 'dir') or '/tmp';
@@ -40,13 +43,18 @@
 	dbh:release()
 
 --define the on_dtmf call back function
+	local streamfile_stop_digit;
 	-- luacheck: globals on_dtmf, ignore s arg
 	function on_dtmf(s, type, obj, arg)
 		if (type == "dtmf") then
 			session:setVariable("dtmf_digits", obj['digit']);
 			log.info("dtmf digit: " .. obj['digit'] .. ", duration: " .. obj['duration']);
 			if (obj['digit'] == "*") then
+				streamfile_stop_digit = "*";
 				return("false"); --return to previous
+			elseif (obj['digit'] == "#") and use_bookmarks == "true" then
+				streamfile_stop_digit = "#";
+				return("false"); --select a bookmark
 			elseif (obj['digit'] == "0") then
 				return("restart"); --start over
 			elseif (obj['digit'] == "1") then
@@ -109,9 +117,40 @@
 				session:setVariable("slept", "true");
 			end
 		end
-		session:setInputCallback("on_dtmf", "");
-		session:streamFile(file_name);
-		session:unsetInputCallback();
+
+		if use_bookmarks == "true" then
+			local Bookmarks = require "resources.functions.streamfile_bookmarks";
+			bookmarks = Bookmarks.new(domain_uuid, session:getVariable("caller_id_number"));
+		end
+		local offset = tonumber(bookmark_offset) or 0;
+
+		while session:ready() do
+			streamfile_stop_digit = nil;
+			session:setVariable("playback_last_offset_pos", nil);
+			session:setInputCallback("on_dtmf", "");
+			session:streamFile(file_name, offset);
+			session:unsetInputCallback();
+
+			offset = tonumber(session:getVariable("playback_last_offset_pos"))
+			local digit = streamfile_stop_digit;
+			if bookmarks then
+				if not session:ready() or digit == "*" then
+					bookmarks:save(0, original_file_name, offset); end
+					break
+				elseif digit == "#" then
+					local prompt = sounds_dir .. "/" .. default_language .. "/" .. default_dialect .. "/" .. default_voice .. "/ivr/ivr-save_bookmark.wav";
+					local number = session:playAndGetDigits(1, 1, 3, 5000, "#", prompt, "", "^[1-9*]$");
+					if session:ready() and number and number:match("^[1-9]$") then
+						bookmarks:save(tonumber(number), original_file_name, offset);
+					end
+				end
+			else
+				bookmarks:delete(0);
+				break
+			end
+		else
+			break
+		end
 	else
 		stream:write(file_name);
 	end
