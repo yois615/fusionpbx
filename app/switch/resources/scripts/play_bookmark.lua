@@ -27,7 +27,7 @@ while session:ready() do
 			break
 		end
 		session:setVariable("streamfile_bookmark_offset", tostring(offset))
-		session:executeString("lua streamfile.lua " .. bookmark.file_name)
+		session:execute("lua", "streamfile.lua " .. bookmark.file_name)
 		session:setVariable("streamfile_bookmark_offset", nil)
 		break
 	end
