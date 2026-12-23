@@ -42,25 +42,6 @@ max_len_seconds = 15;
 
 -- Function to save vote
 function save_vote(vote, voicemail_message_uuid, reason, sequence_id)
-    if (circle_survey_customer_uuid == nil) then
-        circle_survey_customer_uuid = gen_uuid();
-        local sql = "INSERT INTO v_circle_survey_customer (circle_survey_customer_uuid, caller_id_number, ";
-        sql = sql .. " caller_id_name, domain_uuid, gender, age, zip_code)";
-        sql = sql .. " values (:circle_survey_customer_uuid, :caller_id_number, :caller_id_name, :domain_uuid, :gender, :age, :zip_code); ";
-        local params = {
-            caller_id_name = caller_id_name,
-            caller_id_number = caller_id_number,
-            domain_uuid = domain_uuid,
-            circle_survey_customer_uuid = circle_survey_customer_uuid,
-            gender = gender or 'NULL',
-            age = age or 'NULL',
-            zip_code = zip_code or 'NULL'
-        }
-        if (debug["sql"]) then
-            freeswitch.consoleLog("notice", "[circle_survey_customer] SQL: " .. sql .. "; params:" .. json:encode(params) .. "\n");
-        end
-        dbh:query(sql, params);
-    end
     -- save the vote
     local sql = "INSERT INTO v_circle_survey_votes (circle_survey_customer_uuid, vote, voicemail_message_uuid, call_uuid, circle_survey_uuid, sequence_id, domain_uuid";
     if reason ~= nil then
@@ -103,51 +84,6 @@ if (string.len(caller_id_number) < 10 or tonumber(caller_id_number) == nil) then
     -- TODO play rejection
     -- session:streamFile(audio_dir .. "bad_caller_id.wav");
     session:hangup();
-end
-
--- Check if customer is in table
-local sql = [[SELECT circle_survey_customer_uuid FROM v_circle_survey_customer
-            WHERE domain_uuid = :domain_uuid
-            AND caller_id_number = :caller_id_number]];
-local params = {
-    domain_uuid = domain_uuid,
-    caller_id_number = caller_id_number
-};
-if (debug["sql"]) then
-    freeswitch.consoleLog("notice",
-        "[circle_survey_customer] SQL: " .. sql .. "; params:" .. json:encode(params) .. "\n");
-end
-dbh:query(sql, params, function(row)
-    circle_survey_customer_uuid = row["circle_survey_customer_uuid"];
-end);
-
-if circle_survey_customer_uuid ~= nil then
-    -- Did you vote already this week?
-    local sql = [[SELECT count(vote) FROM v_circle_survey_votes
-            WHERE domain_uuid = :domain_uuid
-            AND circle_survey_uuid = :circle_survey_uuid 
-            AND circle_survey_customer_uuid = :circle_survey_customer_uuid]];
-    local params = {
-        domain_uuid = domain_uuid,
-        circle_survey_customer_uuid = circle_survey_customer_uuid,
-        circle_survey_uuid = circle_survey_uuid
-    };
-    if (debug["sql"]) then
-        freeswitch.consoleLog("notice",
-            "[circle_survey_customer] SQL: " .. sql .. "; params:" .. json:encode(params) .. "\n");
-    end
-    dbh:query(sql, params, function(row)
-        voted_already = row["count"];
-    end);
-    if tonumber(voted_already) ~= nil and tonumber(voted_already) > 0 then
-        -- You voted already
-        local f = io.open(recordings_dir .. "already-voted.wav", "r");
-        if f ~= nil then 
-            io.close(f)
-            session:streamFile(recordings_dir .. "already-voted.wav");
-        end
-        session:hangup();
-    end
 end
 
 -- Get survey config
@@ -277,6 +213,96 @@ survey_answers = {};
                 end
             end
         end
+
+-- Resolve the customer after collecting demographics.
+-- If either age or gender is not collected, match on caller ID only.
+local voted_already = nil;
+if session:ready() then
+    local sql = [[SELECT c.circle_survey_customer_uuid,
+            CASE WHEN EXISTS (
+                SELECT 1 FROM v_circle_survey_votes v
+                WHERE v.domain_uuid = c.domain_uuid
+                AND v.circle_survey_uuid = :circle_survey_uuid
+                AND v.circle_survey_customer_uuid = c.circle_survey_customer_uuid
+            ) THEN 1 ELSE 0 END AS voted_already
+            FROM v_circle_survey_customer c
+            WHERE c.domain_uuid = :domain_uuid
+            AND c.caller_id_number = :caller_id_number]];
+    local params = {
+        domain_uuid = domain_uuid,
+        caller_id_number = caller_id_number,
+        circle_survey_uuid = circle_survey_uuid
+    };
+    if age ~= nil and gender ~= nil then
+        sql = sql .. " AND c.age = :age AND c.gender = :gender";
+        params.age = age;
+        params.gender = gender;
+    end
+    -- Prefer a customer who has already voted in this survey. Otherwise,
+    -- consistently select the first matching UUID.
+    sql = sql .. " ORDER BY voted_already DESC, c.circle_survey_customer_uuid ASC LIMIT 1";
+    if (debug["sql"]) then
+        freeswitch.consoleLog("notice", "[circle_survey_customer] SQL: " .. sql .. "; params:" .. json:encode(params) .. "\n");
+    end
+    dbh:query(sql, params, function(row)
+        circle_survey_customer_uuid = row["circle_survey_customer_uuid"];
+        voted_already = row["voted_already"];
+    end);
+end
+
+if session:ready() and circle_survey_customer_uuid ~= nil then
+    -- Only a vote in this survey blocks participation, not an existing customer.
+    if tonumber(voted_already) ~= nil and tonumber(voted_already) > 0 then
+        -- You voted already
+        local f = io.open(recordings_dir .. "already-voted.wav", "r");
+        if f ~= nil then
+            io.close(f)
+            session:streamFile(recordings_dir .. "already-voted.wav");
+        end
+        session:hangup();
+    end
+end
+
+-- Create the customer once, before collecting votes, or update the ZIP code
+-- for an eligible existing customer. Do not change their identity fields.
+if session:ready() then
+    if (circle_survey_customer_uuid == nil) then
+        circle_survey_customer_uuid = gen_uuid();
+        local sql = "INSERT INTO v_circle_survey_customer (circle_survey_customer_uuid, caller_id_number, ";
+        sql = sql .. " caller_id_name, domain_uuid, gender, age, zip_code)";
+        sql = sql .. " values (:circle_survey_customer_uuid, :caller_id_number, :caller_id_name, :domain_uuid, ";
+        sql = sql .. (gender ~= nil and ":gender" or "NULL") .. ", ";
+        sql = sql .. (age ~= nil and ":age" or "NULL") .. ", ";
+        sql = sql .. (zip_code ~= nil and ":zip_code" or "NULL") .. ");";
+        local params = {
+            caller_id_name = caller_id_name,
+            caller_id_number = caller_id_number,
+            domain_uuid = domain_uuid,
+            circle_survey_customer_uuid = circle_survey_customer_uuid,
+            gender = gender,
+            age = age,
+            zip_code = zip_code
+        }
+        if (debug["sql"]) then
+            freeswitch.consoleLog("notice", "[circle_survey_customer] SQL: " .. sql .. "; params:" .. json:encode(params) .. "\n");
+        end
+        dbh:query(sql, params);
+    elseif zip_code ~= nil then
+        local sql = [[UPDATE v_circle_survey_customer
+                SET zip_code = :zip_code
+                WHERE domain_uuid = :domain_uuid
+                AND circle_survey_customer_uuid = :circle_survey_customer_uuid]];
+        local params = {
+            domain_uuid = domain_uuid,
+            circle_survey_customer_uuid = circle_survey_customer_uuid,
+            zip_code = zip_code
+        };
+        if (debug["sql"]) then
+            freeswitch.consoleLog("notice", "[circle_survey_customer] SQL: " .. sql .. "; params:" .. json:encode(params) .. "\n");
+        end
+        dbh:query(sql, params);
+    end
+end
 
 -- loop through questions
 if session:ready() then
