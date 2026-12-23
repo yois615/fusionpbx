@@ -24,34 +24,6 @@ max_len_seconds = 15;
 
 -- Function to save vote
 function save_vote(vote, reason, sequence_id)
-    if (survey_customer_uuid == nil) then
-        --define uuid function
-            local random = math.random;
-            local function uuid()
-                local template ='xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx';
-                return string.gsub(template, '[xy]', function (c)
-                    local v = (c == 'x') and random(0, 0xf) or random(8, 0xb);
-                    return string.format('%x', v);
-                end)
-            end
-        survey_customer_uuid = uuid();
-        local sql = "INSERT INTO v_survey_customer (survey_customer_uuid, caller_id_number, ";
-        sql = sql .. " caller_id_name, domain_uuid, gender, age, zip_code)";
-        sql = sql .. " values (:survey_customer_uuid, :caller_id_number, :caller_id_name, :domain_uuid, :gender, :age, :zip_code); ";
-        local params = {
-            caller_id_name = caller_id_name,
-            caller_id_number = caller_id_number,
-            domain_uuid = domain_uuid,
-            survey_customer_uuid = survey_customer_uuid,
-            gender = gender or 'NULL',
-            age = age or 'NULL',
-            zip_code = zip_code or 'NULL'
-        }
-        if (debug["sql"]) then
-            freeswitch.consoleLog("notice", "[survey_customer] SQL: " .. sql .. "; params:" .. json:encode(params) .. "\n");
-        end
-        dbh:query(sql, params);
-    end
     -- save the vote
     local sql = "INSERT INTO v_survey_votes (survey_customer_uuid, vote, call_uuid, survey_uuid, sequence_id, domain_uuid";
     if reason ~= nil then
@@ -100,22 +72,6 @@ if (string.len(caller_id_number) < 10 or tonumber(caller_id_number) == nil) then
     session:hangup();
 end
 
--- Check if customer is in table
-local sql = [[SELECT survey_customer_uuid FROM v_survey_customer
-            WHERE domain_uuid = :domain_uuid
-            AND caller_id_number = :caller_id_number]];
-local params = {
-    domain_uuid = domain_uuid,
-    caller_id_number = caller_id_number
-};
-if (debug["sql"]) then
-    freeswitch.consoleLog("notice",
-        "[survey_customer] SQL: " .. sql .. "; params:" .. json:encode(params) .. "\n");
-end
-dbh:query(sql, params, function(row)
-    survey_customer_uuid = row["survey_customer_uuid"];
-end);
-
 -- Get survey config
 if session:ready() then
     local sql = [[SELECT * FROM v_surveys
@@ -149,54 +105,6 @@ if session:ready() then
         even_second = seconds % 2 == 0
     end
 
-end
-
-if session:ready() and survey_customer_uuid ~= nil then
-    -- Did you vote already this week?
-    local sql = [[SELECT count(vote) FROM v_survey_votes
-            WHERE domain_uuid = :domain_uuid
-            AND survey_uuid = :survey_uuid 
-            AND survey_customer_uuid = :survey_customer_uuid]];
-    local params = {
-        domain_uuid = domain_uuid,
-        survey_customer_uuid = survey_customer_uuid,
-        survey_uuid = survey_uuid
-    };
-    if (debug["sql"]) then
-        freeswitch.consoleLog("notice",
-            "[survey_customer] SQL: " .. sql .. "; params:" .. json:encode(params) .. "\n");
-    end
-    dbh:query(sql, params, function(row)
-        voted_already = row["count"];
-    end);
-    if tonumber(voted_already) ~= nil and tonumber(voted_already) > 0 then
-        -- it depends, if there's retake_file then allow retake
-        if retake_file ~= nil and string.len(retake_file) > 0 then
-            local try_again = session:playAndGetDigits(1, 1, 3, 5000, "#", recordings_dir .. retake_file, "", "[12]");
-            if try_again == "1" then
-                local sql = [[DELETE FROM v_survey_votes
-                WHERE domain_uuid = :domain_uuid
-                AND survey_uuid = :survey_uuid 
-                AND survey_customer_uuid = :survey_customer_uuid]];
-                local params = {
-                    domain_uuid = domain_uuid,
-                    survey_customer_uuid = survey_customer_uuid,
-                    survey_uuid = survey_uuid
-                };
-                dbh:query(sql, params);
-            else
-                session:hangup();
-            end
-        else
-            -- You voted already
-            local f = io.open(recordings_dir .. "already-voted.wav", "r");
-            if f ~= nil then 
-                io.close(f)
-                session:streamFile(recordings_dir .. "already-voted.wav");
-            end
-            session:hangup();
-        end
-    end
 end
 
 if session:ready() then
@@ -260,6 +168,125 @@ end
                 end
             end
         end
+
+-- Resolve the customer after collecting demographics.
+-- If either age or gender is not collected, match on caller ID only.
+local voted_already = nil;
+if session:ready() then
+    local sql = [[SELECT c.survey_customer_uuid,
+            CASE WHEN EXISTS (
+                SELECT 1 FROM v_survey_votes v
+                WHERE v.domain_uuid = c.domain_uuid
+                AND v.survey_uuid = :survey_uuid
+                AND v.survey_customer_uuid = c.survey_customer_uuid
+            ) THEN 1 ELSE 0 END AS voted_already
+            FROM v_survey_customer c
+            WHERE c.domain_uuid = :domain_uuid
+            AND c.caller_id_number = :caller_id_number]];
+    local params = {
+        domain_uuid = domain_uuid,
+        caller_id_number = caller_id_number,
+        survey_uuid = survey_uuid
+    };
+    if age ~= nil and gender ~= nil then
+        sql = sql .. " AND c.age = :age AND c.gender = :gender";
+        params.age = age;
+        params.gender = gender;
+    end
+    -- Prefer a customer who has already voted in this survey. Otherwise,
+    -- consistently select the first matching UUID.
+    sql = sql .. " ORDER BY voted_already DESC, c.survey_customer_uuid ASC LIMIT 1";
+    if (debug["sql"]) then
+        freeswitch.consoleLog("notice", "[survey_customer] SQL: " .. sql .. "; params:" .. json:encode(params) .. "\n");
+    end
+    dbh:query(sql, params, function(row)
+        survey_customer_uuid = row["survey_customer_uuid"];
+        voted_already = row["voted_already"];
+    end);
+end
+
+if session:ready() and survey_customer_uuid ~= nil then
+    -- Only a vote in this survey blocks participation, not an existing customer.
+    if tonumber(voted_already) ~= nil and tonumber(voted_already) > 0 then
+        -- it depends, if there's retake_file then allow retake
+        if retake_file ~= nil and string.len(retake_file) > 0 then
+            session:flushDigits();
+            local try_again = session:playAndGetDigits(1, 1, 3, 5000, "#", recordings_dir .. retake_file, "", "[12]");
+            if try_again == "1" then
+                local sql = [[DELETE FROM v_survey_votes
+                WHERE domain_uuid = :domain_uuid
+                AND survey_uuid = :survey_uuid 
+                AND survey_customer_uuid = :survey_customer_uuid]];
+                local params = {
+                    domain_uuid = domain_uuid,
+                    survey_customer_uuid = survey_customer_uuid,
+                    survey_uuid = survey_uuid
+                };
+                dbh:query(sql, params);
+            else
+                session:hangup();
+            end
+        else
+            -- You voted already
+            local f = io.open(recordings_dir .. "already-voted.wav", "r");
+            if f ~= nil then 
+                io.close(f)
+                session:streamFile(recordings_dir .. "already-voted.wav");
+            end
+            session:hangup();
+        end
+    end
+end
+
+-- Create the customer once, before collecting votes, or update the ZIP code
+-- for an eligible existing customer. Do not change their identity fields.
+if session:ready() then
+    if (survey_customer_uuid == nil) then
+        --define uuid function
+        local random = math.random;
+        local function uuid()
+            local template ='xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx';
+            return string.gsub(template, '[xy]', function (c)
+                local v = (c == 'x') and random(0, 0xf) or random(8, 0xb);
+                return string.format('%x', v);
+            end)
+        end
+        survey_customer_uuid = uuid();
+        local sql = "INSERT INTO v_survey_customer (survey_customer_uuid, caller_id_number, ";
+        sql = sql .. " caller_id_name, domain_uuid, gender, age, zip_code)";
+        sql = sql .. " values (:survey_customer_uuid, :caller_id_number, :caller_id_name, :domain_uuid, ";
+        sql = sql .. (gender ~= nil and ":gender" or "NULL") .. ", ";
+        sql = sql .. (age ~= nil and ":age" or "NULL") .. ", ";
+        sql = sql .. (zip_code ~= nil and ":zip_code" or "NULL") .. ");";
+        local params = {
+            caller_id_name = caller_id_name,
+            caller_id_number = caller_id_number,
+            domain_uuid = domain_uuid,
+            survey_customer_uuid = survey_customer_uuid,
+            gender = gender,
+            age = age,
+            zip_code = zip_code
+        }
+        if (debug["sql"]) then
+            freeswitch.consoleLog("notice", "[survey_customer] SQL: " .. sql .. "; params:" .. json:encode(params) .. "\n");
+        end
+        dbh:query(sql, params);
+    elseif zip_code ~= nil then
+        local sql = [[UPDATE v_survey_customer
+                SET zip_code = :zip_code
+                WHERE domain_uuid = :domain_uuid
+                AND survey_customer_uuid = :survey_customer_uuid]];
+        local params = {
+            domain_uuid = domain_uuid,
+            survey_customer_uuid = survey_customer_uuid,
+            zip_code = zip_code
+        };
+        if (debug["sql"]) then
+            freeswitch.consoleLog("notice", "[survey_customer] SQL: " .. sql .. "; params:" .. json:encode(params) .. "\n");
+        end
+        dbh:query(sql, params);
+    end
+end
 
 -- loop through questions
 if session:ready() then
