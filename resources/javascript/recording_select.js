@@ -84,7 +84,7 @@
 		if (trigger.textContent !== label) trigger.textContent = label;
 		trigger.setAttribute('aria-label', widget.label + ': ' + (label || labels['label-none']));
 		trigger.disabled = select.matches(':disabled') || widget.busy;
-		wrapper.hidden = select.style.display === 'none';
+		wrapper.hidden = Boolean(widget.nativeHidden) || select.style.display === 'none';
 	}
 	function close(restoreFocus = false) {
 		if (!active) return;
@@ -300,15 +300,18 @@
 		trigger.setAttribute('aria-label', label);
 		wrapper.style.width = width > 0 ? width + 'px' : (select.style.width && select.style.width !== 'auto' ? select.style.width : '220px');
 		wrapper.appendChild(trigger);
-		select.parentNode.insertBefore(wrapper, select);
-		select.classList.add('recording_select_native');
 		const tabindex = select.getAttribute('tabindex');
-		select.tabIndex = -1;
-		const widget = {select, wrapper, trigger, tabindex, label, busy: false};
+		const nativeHidden = select.hidden;
+		const widget = {select, wrapper, trigger, tabindex, nativeHidden, label, busy: false};
 		widgets.set(select, widget);
 		trigger.addEventListener('click', () => open(widget));
 		select.addEventListener('change', () => sync(widget));
 		sync(widget);
+		// Hide the native control before inserting its replacement, even without theme CSS.
+		select.hidden = true;
+		select.classList.add('recording_select_native');
+		select.tabIndex = -1;
+		select.parentNode.insertBefore(wrapper, select);
 	}
 	function refresh() {
 		for (const [select, widget] of widgets) {
@@ -316,6 +319,7 @@
 				if (active === widget) close();
 				widget.wrapper.remove();
 				select.classList.remove('recording_select_native');
+				select.hidden = widget.nativeHidden;
 				if (widget.tabindex === null) select.removeAttribute('tabindex');
 				else select.setAttribute('tabindex', widget.tabindex);
 				widgets.delete(select);
