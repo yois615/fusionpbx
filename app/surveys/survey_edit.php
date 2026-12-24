@@ -365,11 +365,11 @@ for ($x = 0; $x < $rows; $x++) {
 	echo "	".$text['label-greeting']."\n";
 	echo "</td>\n";
 	echo "<td class='vtable' style='position: relative;' align='left'>\n";
-	echo "<select name='greeting' id='greeting' class='formfld'>\n";
+	echo "<select name='greeting' id='greeting' ".switch_recordings::select_attributes().">\n";
 	echo "	<option></option>\n";
 		//recordings
 		if (is_array($recordings)) {
-			echo "<optgroup label='Recordings'>\n";
+			echo "<optgroup label='".escape($text['label-recordings'])."' data-type='recordings'>\n";
 			foreach ($recordings as $row) {
 				$recording_name = $row["recording_name"];
 				$recording_filename = $row["recording_filename"];
@@ -394,11 +394,11 @@ for ($x = 0; $x < $rows; $x++) {
 	echo "	".$text['label-greeting_suffix']."\n";
 	echo "</td>\n";
 	echo "<td class='vtable' style='position: relative;' align='left'>\n";
-	echo "<select name='greeting_suffix' id='greeting_suffix' class='formfld'>\n";
+	echo "<select name='greeting_suffix' id='greeting_suffix' ".switch_recordings::select_attributes().">\n";
 	echo "	<option></option>\n";
 		//recordings
 		if (is_array($recordings)) {
-			echo "<optgroup label='Recordings'>\n";
+			echo "<optgroup label='".escape($text['label-recordings'])."' data-type='recordings'>\n";
 			foreach ($recordings as $row) {
 				$recording_name = $row["recording_name"];
 				$recording_filename = $row["recording_filename"];
@@ -423,11 +423,11 @@ for ($x = 0; $x < $rows; $x++) {
 	echo "	".$text['label-retake_file']."\n";
 	echo "</td>\n";
 	echo "<td class='vtable' style='position: relative;' align='left'>\n";
-	echo "<select name='retake_file' id='retake_file' class='formfld'>\n";
+	echo "<select name='retake_file' id='retake_file' ".switch_recordings::select_attributes().">\n";
 	echo "	<option></option>\n";
 		//recordings
 		if (is_array($recordings)) {
-			echo "<optgroup label='Recordings'>\n";
+			echo "<optgroup label='".escape($text['label-recordings'])."' data-type='recordings'>\n";
 			foreach ($recordings as $row) {
 				$recording_name = $row["recording_name"];
 				$recording_filename = $row["recording_filename"];
@@ -452,11 +452,11 @@ for ($x = 0; $x < $rows; $x++) {
 	echo "	".$text['label-age_file']."\n";
 	echo "</td>\n";
 	echo "<td class='vtable' style='position: relative;' align='left'>\n";
-	echo "<select name='age_file' id='age_file' class='formfld'>\n";
+	echo "<select name='age_file' id='age_file' ".switch_recordings::select_attributes().">\n";
 	echo "	<option></option>\n";
 		//recordings
 		if (is_array($recordings)) {
-			echo "<optgroup label='Recordings'>\n";
+			echo "<optgroup label='".escape($text['label-recordings'])."' data-type='recordings'>\n";
 			foreach ($recordings as $row) {
 				$recording_name = $row["recording_name"];
 				$recording_filename = $row["recording_filename"];
@@ -481,11 +481,11 @@ for ($x = 0; $x < $rows; $x++) {
 	echo "	".$text['label-gender_file']."\n";
 	echo "</td>\n";
 	echo "<td class='vtable' style='position: relative;' align='left'>\n";
-	echo "<select name='gender_file' id='gender_file' class='formfld'>\n";
+	echo "<select name='gender_file' id='gender_file' ".switch_recordings::select_attributes().">\n";
 	echo "	<option></option>\n";
 		//recordings
 		if (is_array($recordings)) {
-			echo "<optgroup label='Recordings'>\n";
+			echo "<optgroup label='".escape($text['label-recordings'])."' data-type='recordings'>\n";
 			foreach ($recordings as $row) {
 				$recording_name = $row["recording_name"];
 				$recording_filename = $row["recording_filename"];
@@ -510,11 +510,11 @@ for ($x = 0; $x < $rows; $x++) {
 	echo "	".$text['label-zip_code_file']."\n";
 	echo "</td>\n";
 	echo "<td class='vtable' style='position: relative;' align='left'>\n";
-	echo "<select name='zip_code_file' id='zip_code_file' class='formfld'>\n";
+	echo "<select name='zip_code_file' id='zip_code_file' ".switch_recordings::select_attributes().">\n";
 	echo "	<option></option>\n";
 		//recordings
 		if (is_array($recordings)) {
-			echo "<optgroup label='Recordings'>\n";
+			echo "<optgroup label='".escape($text['label-recordings'])."' data-type='recordings'>\n";
 			foreach ($recordings as $row) {
 				$recording_name = $row["recording_name"];
 				$recording_filename = $row["recording_filename"];
@@ -539,11 +539,11 @@ for ($x = 0; $x < $rows; $x++) {
 	echo "	".$text['label-question_answered_file']."\n";
 	echo "</td>\n";
 	echo "<td class='vtable' style='position: relative;' align='left'>\n";
-	echo "<select name='question_answered_file' id='question_answered_file' class='formfld'>\n";
+	echo "<select name='question_answered_file' id='question_answered_file' ".switch_recordings::select_attributes().">\n";
 	echo "	<option></option>\n";
 		//recordings
 		if (is_array($recordings)) {
-			echo "<optgroup label='Recordings'>\n";
+			echo "<optgroup label='".escape($text['label-recordings'])."' data-type='recordings'>\n";
 			foreach ($recordings as $row) {
 				$recording_name = $row["recording_name"];
 				$recording_filename = $row["recording_filename"];
@@ -568,11 +568,11 @@ for ($x = 0; $x < $rows; $x++) {
 	echo "	".$text['label-reason_0_file']."\n";
 	echo "</td>\n";
 	echo "<td class='vtable' style='position: relative;' align='left'>\n";
-	echo "<select name='reason_0_file' id='reason_0_file' class='formfld'>\n";
+	echo "<select name='reason_0_file' id='reason_0_file' ".switch_recordings::select_attributes().">\n";
 	echo "	<option></option>\n";
 		//recordings
 		if (is_array($recordings)) {
-			echo "<optgroup label='Recordings'>\n";
+			echo "<optgroup label='".escape($text['label-recordings'])."' data-type='recordings'>\n";
 			foreach ($recordings as $row) {
 				$recording_name = $row["recording_name"];
 				$recording_filename = $row["recording_filename"];
@@ -620,11 +620,11 @@ for ($x = 0; $x < $rows; $x++) {
 	echo "	".$text['label-reason_file']."\n";
 	echo "</td>\n";
 	echo "<td class='vtable' style='position: relative;' align='left'>\n";
-	echo "<select name='reason_file' id='reason_file' class='formfld'>\n";
+	echo "<select name='reason_file' id='reason_file' ".switch_recordings::select_attributes().">\n";
 	echo "	<option></option>\n";
 		//recordings
 		if (is_array($recordings)) {
-			echo "<optgroup label='Recordings'>\n";
+			echo "<optgroup label='".escape($text['label-recordings'])."' data-type='recordings'>\n";
 			foreach ($recordings as $row) {
 				$recording_name = $row["recording_name"];
 				$recording_filename = $row["recording_filename"];
@@ -693,11 +693,11 @@ for ($x = 0; $x < $rows; $x++) {
 		echo "		<input class=\"formfld\" style=\"width: 50px; text-align: center;\" name=\"survey_questions[".$x."][sequence_id]\" value=\"".escape($row['sequence_id'])."\">\n";
 		echo "</td>\n";
 		echo "<td class='vtable' style='position: relative;' align='left'>\n";
-		echo "<select name=\"survey_questions[".$x."][recording]\" class='formfld' style=\"width: 250px;\">\n";
+		echo "<select name=\"survey_questions[".$x."][recording]\" ".switch_recordings::select_attributes()." style=\"width: 250px;\">\n";
 		echo "	<option></option>\n";
 			//recordings
 			if (is_array($recordings)) {
-				echo "<optgroup label='Recordings'>\n";
+				echo "<optgroup label='".escape($text['label-recordings'])."' data-type='recordings'>\n";
 				foreach ($recordings as $recording) {
 					$recording_name = $recording["recording_name"];
 					$recording_filename = $recording["recording_filename"];
@@ -714,11 +714,11 @@ for ($x = 0; $x < $rows; $x++) {
 		echo "</td>\n";
 
 		echo "<td class='vtable' style='position: relative;' align='left'>\n";
-		echo "<select name=\"survey_questions[".$x."][recording_suffix]\" class='formfld' style=\"width: 250px;\">\n";
+		echo "<select name=\"survey_questions[".$x."][recording_suffix]\" ".switch_recordings::select_attributes()." style=\"width: 250px;\">\n";
 		echo "	<option></option>\n";
 			//recordings
 			if (is_array($recordings)) {
-				echo "<optgroup label='Recordings'>\n";
+				echo "<optgroup label='".escape($text['label-recordings'])."' data-type='recordings'>\n";
 				foreach ($recordings as $recording) {
 					$recording_name = $recording["recording_name"];
 					$recording_filename = $recording["recording_filename"];
@@ -778,11 +778,11 @@ for ($x = 0; $x < $rows; $x++) {
 	echo "	".$text['label-exit_file']."\n";
 	echo "</td>\n";
 	echo "<td class='vtable' style='position: relative;' align='left'>\n";
-	echo "<select name='exit_file' id='exit_file' class='formfld'>\n";
+	echo "<select name='exit_file' id='exit_file' ".switch_recordings::select_attributes().">\n";
 	echo "	<option></option>\n";
 		//recordings
 		if (is_array($recordings)) {
-			echo "<optgroup label='Recordings'>\n";
+			echo "<optgroup label='".escape($text['label-recordings'])."' data-type='recordings'>\n";
 			foreach ($recordings as $row) {
 				$recording_name = $row["recording_name"];
 				$recording_filename = $row["recording_filename"];

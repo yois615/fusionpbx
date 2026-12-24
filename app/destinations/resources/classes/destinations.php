@@ -321,8 +321,9 @@
 		* @var string $destination_name - current name
 		* @var string $destination_value - current value
 		* @var string $placeholder - descriptive text
+		* @var bool $recording_picker - enable the searchable recording picker for streamfile destinations
 		*/
-		public function select($destination_type, $destination_name, $destination_value, $placeholder = null) {
+		public function select($destination_type, $destination_name, $destination_value, $placeholder = null, $recording_picker = false) {
 
 			//set the global variables
 			global $db_type;
@@ -336,6 +337,23 @@
 
 			//get the destinations
 			$this->get_destinations();
+
+			//Use the configured recording destination value, not a bare filename.
+			//get_destinations() only includes categories the user may access.
+			$recording_template = null;
+			$select_attributes = "class='formfld'";
+			if ($recording_picker && class_exists('switch_recordings')) {
+				foreach ($this->destinations ?? [] as $row) {
+					$template = $row['select_value'][$destination_type] ?? '';
+					if ($row['name'] === 'recordings' &&
+						in_array($template, ['menu-exec-app:lua streamfile.lua ${destination}', 'lua:streamfile.lua ${destination}'], true)) {
+						$recording_template = $template;
+						$select_attributes = switch_recordings::select_attributes('destination', $this->domain_uuid);
+						$select_attributes .= " data-recording-value-template='".escape($recording_template)."'";
+						break;
+					}
+				}
+			}
 
 			//create a single destination select list
 			if ($this->select_mode == 'default') {
@@ -397,7 +415,7 @@
 				//set default to false
 				$select_found = false;
 
-				$response .= "	<select name='".$destination_name."' id='".$destination_id."' class='formfld' style='".$select_style."' onchange=\"".$onchange."\">\n";
+				$response .= "	<select name='".$destination_name."' id='".$destination_id."' ".$select_attributes." style='".$select_style."' onchange=\"".$onchange."\">\n";
 				$response .= "		<option value='' ".(!empty($placeholder) ? "selected='selected' disabled='disabled'" : null).">".(!empty($placeholder) ? $placeholder : null)."</option>\n";
 				foreach ($this->destinations as $row) {
 
@@ -411,7 +429,7 @@
 					}
 
 					if (!empty($row['result']['data']) && !empty($row['select_value'][$destination_type])) {
-						$response .= "		<optgroup label='".$text2['title-'.$name]."'>\n";
+						$response .= "		<optgroup label='".$text2['title-'.$name]."'".($recording_template !== null && $name === 'recordings' ? " data-type='recordings'" : '').">\n";
 						$label2 = $label;
 						foreach ($row['result']['data'] as $data) {
 							$select_value = $row['select_value'][$destination_type];
@@ -499,10 +517,18 @@
 				echo "<script type=\"text/javascript\">\n";
 				echo "	function get_destinations(id, destination_type, action, search) {\n";
 				echo "		var xhttp = new XMLHttpRequest();\n";
+				echo "		var field = document.getElementById(id);\n";
+				echo "		var recording_picker = !!field.dataset.recordingCategoryId;\n";
+				echo "		if (recording_picker) {\n";
+				echo "			field.recordingDestinationRequest = xhttp;\n";
+				echo "			field.disabled = true;\n";
+				echo "			field.replaceChildren(new Option('', ''));\n";
+				echo "		}\n";
 				echo "		xhttp.onreadystatechange = function() {\n";
-				echo "			if (this.readyState == 4 && this.status == 200) {\n";
-				echo "				document.getElementById(id).innerHTML = this.responseText;\n";
-				echo "			}\n";
+				echo "			if (this.readyState != 4) return;\n";
+				echo "			if (recording_picker && field.recordingDestinationRequest !== this) return;\n";
+				echo "			if (this.status == 200) field.innerHTML = this.responseText;\n";
+				echo "			if (recording_picker) field.disabled = false;\n";
 				echo "		};\n";
 				echo "		if (action) {\n";
 				echo "			xhttp.open(\"GET\", \"/app/destinations/resources/destinations.php?destination_type=\"+destination_type+\"&action=\"+action, true);\n";
@@ -516,6 +542,10 @@
 
 				//get the destinations
 				$destinations = $this->get($destination_type);
+				//The recordings category must be selectable even before the first upload.
+				if ($recording_template !== null && !isset($destinations['recordings'])) {
+					$destinations['recordings'] = [];
+				}
 
 				//get the destination label
 				foreach($destinations as $key => $value) {
@@ -553,7 +583,12 @@
 					}
 				}
 				$response .= "	</select>\n";
-				$response .= "	<select id='".$destination_id."' name='".$destination_name."' class='formfld' style='".$select_style." min-width: 200px;'>\n";
+				if ($recording_template !== null) {
+					$select_attributes .= " data-recording-category-id='".escape($destination_id."_type")."'";
+				}
+				//Keep enhanced destination fields aligned, regardless of their current options.
+				$destination_style = $recording_picker ? 'width: 350px;' : '';
+				$response .= "	<select id='".$destination_id."' name='".$destination_name."' ".$select_attributes." style='".$select_style." ".$destination_style." min-width: 200px;'>\n";
 				foreach($destinations as $key => $value) {
 					if (isset($destination_key) && $key == $destination_key) {
 						foreach($value as $k => $row) {
@@ -590,8 +625,9 @@
 		/**
 		* Get all the destinations
 		* @var string $destination_type can be ivr, dialplan, call_center_contact or bridge
+		* @var bool $index_by_label - preserve the legacy label map unless all values are needed
 		*/
-		public function all($destination_type) {
+		public function all($destination_type, $index_by_label = true) {
 
 			//set the global variables
 			global $db_type, $settings;
@@ -678,7 +714,13 @@
 						$select_label = str_replace('email-icon', '&#9993', $select_label);
 						if (!empty($destination_value) && $select_value == $destination_value) { $selected = "selected='selected' "; $select_found = true; } else { $selected = ''; }
 						if ($label2 == 'destinations') { $select_label = format_phone($select_label); }
-						$array[$label][$select_label] = $select_value;
+						if ($index_by_label) {
+							$array[$label][$select_label] = $select_value;
+						}
+						else {
+							// Display names are not unique. Keep every destination for validation.
+							$array[$label][] = $select_value;
+						}
 					}
 					unset($text);
 				}
@@ -692,7 +734,12 @@
 				$destination_label = str_replace("menu-exec-app", "", $destination_label);
 				$destination_label = str_replace("transfer", "", $destination_label);
 				$destination_label = str_replace("XML ".$this->domain_name, "", $destination_label);
-				$array[$label][$destination_label] = $destination_value;
+				if ($index_by_label) {
+					$array[$label][$destination_label] = $destination_value;
+				}
+				else {
+					$array[$label][] = $destination_value;
+				}
 			}
 
 			//return the formatted destinations
@@ -856,7 +903,7 @@
 			}
 
 			//get all of the $destinations
-			$destinations = $this->all($type);
+			$destinations = $this->all($type, false);
 
 			//loop through destinations to validate them
 			foreach($destinations as $category => $array) {

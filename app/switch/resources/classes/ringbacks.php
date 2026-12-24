@@ -236,7 +236,7 @@ class ringbacks {
 		$text     = $language->get();
 
 		//start the select
-		$select = "<select class='formfld' name='" . $name . "' id='" . $name . "' style='width: auto;'>\n";
+		$select = "<select " . (class_exists('switch_recordings') ? switch_recordings::select_attributes('ringback', $this->domain_uuid) : "class='formfld'") . " name='" . $name . "' id='" . $name . "' style='width: auto;'>\n";
 		$select .= "		<option value=''></option>\n";
 
 		//music list
@@ -259,7 +259,7 @@ class ringbacks {
 
 		//recordings
 		if (!empty($this->recordings_list)) {
-			$select .= "	<optgroup label='" . $text['label-recordings'] . "'>";
+			$select .= "	<optgroup label='" . escape($text['label-recordings']) . "' data-type='recordings'>";
 			foreach ($this->recordings_list as $recording_value => $recording_name) {
 				$select .= "		<option value='" . $recording_value . "' " . (($selected == $recording_value) ? 'selected="selected"' : null) . ">" . $recording_name . "</option>\n";
 			}

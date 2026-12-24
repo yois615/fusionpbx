@@ -287,10 +287,10 @@
 	echo "	<tr>";
 	echo "		<td class='vncell' valign='top'>".$text['label-callback_request_prompt']."</td>";
 	echo "		<td class='vtable' align='left'>";
-	echo "<select name='callback_request_prompt' class='formfld' style='width: 200px;' ".((if_group("superadmin")) ? "onchange='changeToInput(this);'" : null).">\n";
+	echo "<select name='callback_request_prompt' ".switch_recordings::select_attributes()." style='width: 200px;' ".((if_group("superadmin")) ? "onchange='changeToInput(this);'" : null).">\n";
 	echo "	<option value=''></option>\n";
 	foreach($sounds as $key => $value) {
-		echo "<optgroup label=".$text['label-'.$key].">\n";
+		echo "<optgroup label='".escape($text['label-'.$key])."' data-type='".$key."'>\n";
 		$selected = false;
 		foreach($value as $row) {
 			if ($callback_request_prompt == $row["value"]) { 
@@ -319,10 +319,10 @@
 	echo "	<tr>";
 	echo "		<td class='vncell' valign='top'>".$text['label-callback_confirm_prompt']."</td>";
 	echo "		<td class='vtable' align='left'>";
-	echo "<select name='callback_confirm_prompt' class='formfld' style='width: 200px;' ".((if_group("superadmin")) ? "onchange='changeToInput(this);'" : null).">\n";
+	echo "<select name='callback_confirm_prompt' ".switch_recordings::select_attributes()." style='width: 200px;' ".((if_group("superadmin")) ? "onchange='changeToInput(this);'" : null).">\n";
 	echo "	<option value=''></option>\n";
 	foreach($sounds as $key => $value) {
-		echo "<optgroup label=".$text['label-'.$key].">\n";
+		echo "<optgroup label='".escape($text['label-'.$key])."' data-type='".$key."'>\n";
 		$selected = false;
 		foreach($value as $row) {
 			if ($callback_confirm_prompt == $row["value"]) { 

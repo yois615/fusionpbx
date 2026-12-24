@@ -349,7 +349,7 @@
 	echo "	".$text['label-chime_list']."\n";
 	echo "</td>\n";
 	echo "<td class='vtable' align='left'>\n";
-	echo "	<select name='music_on_hold_chime_list' class='formfld' style='width: 350px;' ".((permission_exists('music_on_hold_path')) ? "onchange='changeToInput(this);'" : null).">\n";
+	echo "	<select name='music_on_hold_chime_list' ".switch_recordings::select_attributes()." style='width: 350px;' ".((permission_exists('music_on_hold_path')) ? "onchange='changeToInput(this);'" : null).">\n";
 	echo "		<option value=''></option>\n";
 	//misc optgroup
 		/*
@@ -367,7 +367,7 @@
 		$parameters['domain_uuid'] = $domain_uuid;
 		$recordings = $database->select($sql, $parameters, 'all');
 		if (is_array($recordings) && @sizeof($recordings) != 0) {
-			echo "<optgroup label='Recordings'>\n";
+			echo "<optgroup label='".escape($text['label-recordings'])."' data-type='recordings'>\n";
 			foreach ($recordings as $row) {
 				$recording_name = $row["recording_name"];
 				$recording_filename = $row["recording_filename"];
@@ -392,7 +392,7 @@
 		$parameters['domain_uuid'] = $domain_uuid;
 		$result = $database->select($sql, $parameters, 'all');
 		if (is_array($result) && @sizeof($result) != 0) {
-			echo "<optgroup label='Phrases'>\n";
+			echo "<optgroup label='".escape($text['label-phrases'])."'>\n";
 			foreach ($result as $row) {
 				if ($music_on_hold_chime_list == "phrase:".$row["phrase_uuid"]) {
 					$tmp_selected = true;
@@ -409,7 +409,7 @@
 		$file = new file;
 		$sound_files = $file->sounds();
 		if (is_array($sound_files) && @sizeof($sound_files) != 0) {
-			echo "<optgroup label='Sounds'>\n";
+			echo "<optgroup label='".escape($text['label-sounds'])."'>\n";
 			foreach ($sound_files as $value) {
 				if (!empty($value)) {
 					if (substr($music_on_hold_chime_list, 0, 71) == "\$\${sounds_dir}/\${default_language}/\${default_dialect}/\${default_voice}/") {

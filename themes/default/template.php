@@ -52,6 +52,7 @@
 
 {*//javascript functions *}
 	<script language='JavaScript' type='text/javascript' src='{$project_path}/resources/javascript/select_group_option.js'></script>
+	<script src='{$project_path}/resources/javascript/recording_select.js' data-labels="{$recording_select_text}" data-language="{$recording_select_language}" defer></script>
 
 {*//local javascript *}
 	<script language='JavaScript' type='text/javascript'>

@@ -110,6 +110,32 @@
 			$array[str_replace('-', '_', $key)] = $value;
 		}
 		$view->assign('text', $array);
+	//pass only the translated recording selector labels to its external script
+		$recording_select_text = [];
+		if (strpos($body, 'searchable_recording_select') !== false) {
+			$recording_select_text = array_intersect_key(
+				$language->get(null, 'app/recordings'),
+				array_flip([
+					'label-recordings',
+					'label-recording',
+					'label-select',
+					'label-none',
+					'label-search',
+					'title-add',
+					'label-inline_uploading',
+					'label-inline_no_results',
+					'message-inline_upload_wait',
+					'message-inline_upload_size',
+					'message-inline_upload_failed',
+					'message-inline_upload_response'
+				])
+			);
+		}
+		$view->assign('recording_select_text', htmlspecialchars(
+			json_encode($recording_select_text, JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE),
+			ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'
+		));
+		$view->assign('recording_select_language', htmlspecialchars($settings->get('domain', 'language', 'en-us'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'));
 	//project path
 		$view->assign('project_path', PROJECT_PATH);
 	//domain menu

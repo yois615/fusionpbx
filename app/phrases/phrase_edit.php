@@ -337,6 +337,7 @@
 		$tmp_selected = false;
 		if (is_array($recordings) && @sizeof($recordings) != 0) {
 			echo "var opt_group = document.createElement('optgroup');\n";
+			echo "opt_group.dataset.type = 'recordings';\n";
 			echo "opt_group.label = \"".$text['label-recordings']."\";\n";
 			foreach ($recordings as $row) {
 				if (!empty($settings->get('recordings', 'storage_type')) && $settings->get('recordings', 'storage_type') == 'base64') {
@@ -419,7 +420,9 @@
 		echo "	sb = document.createElement('SELECT');\n";
 		echo "	sb.name = obj.name;\n";
 		echo "	sb.id = obj.id;\n";
-		echo "	sb.className = 'formfld';\n";
+		echo "	sb.className = 'formfld searchable_recording_select';\n";
+		echo "\tsb.dataset.recordingMode = 'phrase';\n";
+		echo "\tsb.dataset.recordingUpload = '".(permission_exists('recording_upload') ? escape($_SESSION['domain_uuid']) : '')."';\n";
 		echo "	sb.setAttribute('style', 'width: 300px; min-width: 300px; max-width: 300px;');\n";
 		echo "	sb.setAttribute('onchange', 'action_to_input();');\n";
 		echo "	obj.parentNode.insertBefore(sb, obj);\n";
@@ -543,7 +546,7 @@
 	echo "		</select>\n";
 	echo "	</td>\n";
 	echo "	<td class='vtable' style='border-bottom: none;' align='left' nowrap='nowrap'>\n";
-	echo "		<select name='phrase_detail_data' id='phrase_detail_data' class='formfld' style='width: 300px; min-width: 300px; max-width: 300px;' ".((permission_exists("phrase_execute")) ? "onchange='action_to_input();'" : null)."></select>";
+	echo "		<select name='phrase_detail_data' id='phrase_detail_data' ".switch_recordings::select_attributes('phrase')." style='width: 300px; min-width: 300px; max-width: 300px;' ".((permission_exists("phrase_execute")) ? "onchange='action_to_input();'" : null)."></select>";
 	if (permission_exists("phrase_execute")) {
 		echo "	<input id='phrase_detail_data_switch' type='button' class='btn' style='margin-left: 4px; display: none;' value='&#9665;' onclick=\"action_to_select(); load_action_options(document.getElementById('phrase_detail_function').selectedIndex);\">\n";
 	}

@@ -258,7 +258,7 @@
 		echo "				if (audio_selected.includes('/')) {\n";
 		echo "					audio_selected = audio_selected.split('/').pop()\n";
 		echo "				}\n";
-		echo "				$('#recording_audio_' + id).attr('src', '../recordings/recordings.php?action=download&type=rec&filename=' + audio_selected);\n";
+		echo "				$('#recording_audio_' + id).attr('src', '../recordings/recordings.php?action=download&type=rec&filename=' + encodeURIComponent(audio_selected));\n";
 		echo "			}\n";
 		echo "			else if (audio_type == 'sounds') {\n";
 		echo "				$('#recording_audio_' + id).attr('src', '../switch/sounds.php?action=download&filename=' + audio_selected);\n";
@@ -367,21 +367,21 @@
 	echo "</tr>\n";
 	echo "<tr>\n";
 	echo "<td class='vtable' align='left'>\n";
-	echo "<select name='".$instance_id."' id='".$instance_id."' class='formfld' ".(permission_exists('recording_play') || permission_exists('recording_download') ? "onchange=\"recording_reset('".$instance_id."'); set_playable('".$instance_id."', this.value, this.options[this.selectedIndex].parentNode.getAttribute('data-type'));\"" : null).">\n";
+	echo "<select name='".$instance_id."' id='".$instance_id."' ".switch_recordings::select_attributes('path')." ".(permission_exists('recording_play') || permission_exists('recording_download') ? "onchange=\"recording_reset('".$instance_id."'); set_playable('".$instance_id."', this.value, this.options[this.selectedIndex].parentNode.getAttribute('data-type'));\"" : null).">\n";
 	echo "	<option value=''></option>\n";
 	$found = $playable = false;
 	if (!empty($audio_files) && is_array($audio_files) && @sizeof($audio_files) != 0) {
 		foreach ($audio_files as $key => $value) {
-			echo "<optgroup label=".$text['label-'.$key]." data-type='".$key."'>\n";
+			echo "<optgroup label='".escape($text['label-'.$key])."' data-type='".$key."'>\n";
 			foreach ($value as $row) {
 				if ($key == 'recordings') {
 					if (
 						!empty($instance_value) &&
 						($instance_value == $row["value"] || $instance_value == $settings->get('switch', 'recordings')."/".$_SESSION['domain_name'].'/'.$row["value"]) &&
-						file_exists($settings->get('switch', 'recordings')."/".$_SESSION['domain_name'].'/'.pathinfo($row["value"], PATHINFO_BASENAME))
+						file_exists($settings->get('switch', 'recordings')."/".$_SESSION['domain_name'].'/'.switch_recordings::filename_from_path($row["value"]))
 						) {
 						$selected = "selected='selected'";
-						$playable = '../recordings/recordings.php?action=download&type=rec&filename='.pathinfo($row["value"], PATHINFO_BASENAME);
+						$playable = '../recordings/recordings.php?action=download&type=rec&filename='.rawurlencode(switch_recordings::filename_from_path($row["value"]));
 						$found = true;
 					}
 					else {

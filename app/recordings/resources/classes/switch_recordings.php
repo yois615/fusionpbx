@@ -108,6 +108,28 @@ class switch_recordings {
 	}
 
 	/**
+	 * Attributes for a recording-capable select. Keep its native name, id, options
+	 * and onchange handler intact; the shared client enhances it progressively.
+	 */
+	public static function select_attributes($mode = 'filename', $domain_uuid = null) {
+		$attributes = "class='formfld searchable_recording_select' data-recording-mode='".escape($mode)."'";
+		if (permission_exists('recording_upload') && ($domain_uuid === null || $domain_uuid === ($_SESSION['domain_uuid'] ?? ''))) {
+			$attributes .= " data-recording-upload='".escape($_SESSION['domain_uuid'] ?? '')."'";
+		}
+		return $attributes;
+	}
+
+	/**
+	 * Get the last path component without depending on the process locale.
+	 * PHP basename() and pathinfo() are locale-aware.
+	 */
+	public static function filename_from_path($path) {
+		$path = str_replace(chr(92), '/', $path);
+		$separator = strrpos($path, '/');
+		return $separator === false ? $path : substr($path, $separator + 1);
+	}
+
+	/**
 	 * Retrieves a list of recordings.
 	 *
 	 * This method queries the database for recordings associated with the current domain UUID

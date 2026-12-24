@@ -1829,6 +1829,7 @@ else { //default: white
 	input[type=password].txt,
 	label.txt,
 	select.formfld,
+	.formfld:is(.recording_select_trigger, .recording_select_search),
 	textarea.formfld,
 	input[type=text].formfld,
 	input[type=number].formfld,
@@ -1887,6 +1888,7 @@ else { //default: white
 	input[type=password].txt,
 	input[type=email].txt,
 	select.formfld,
+	.formfld:is(.recording_select_trigger, .recording_select_search),
 	textarea.formfld,
 	input[type=text].formfld,
 	input[type=number].formfld,
@@ -1926,6 +1928,7 @@ else { //default: white
 	input[type=email].txt:hover,
 	label.txt:hover,
 	select.formfld:hover,
+	.formfld:is(.recording_select_trigger, .recording_select_search):hover,
 	textarea.formfld:hover,
 	input[type=text].formfld:hover,
 	input[type=number].formfld:hover,
@@ -1957,6 +1960,7 @@ else { //default: white
 	input[type=email].txt:focus,
 	label.txt:focus,
 	select.formfld:focus,
+	.formfld:is(.recording_select_trigger, .recording_select_search):focus,
 	textarea.formfld:focus,
 	input[type=text].formfld:focus,
 	input[type=number].formfld:focus,
@@ -1996,6 +2000,7 @@ else { //default: white
 	input[type=email].txt:focus-visible,
 	label.txt:focus-visible,
 	select.formfld:focus-visible,
+	.formfld:is(.recording_select_trigger, .recording_select_search):focus-visible,
 	textarea.formfld:focus-visible,
 	input[type=text].formfld:focus-visible,
 	input[type=number].formfld:focus-visible,
@@ -2023,6 +2028,7 @@ else { //default: white
 	input[type=email].txt:hover:focus,
 	label.txt:hover:focus,
 	select.formfld:hover:focus,
+	.formfld:is(.recording_select_trigger, .recording_select_search):hover:focus,
 	textarea.formfld:hover:focus,
 	input[type=text].formfld:hover:focus,
 	input[type=number].formfld:hover:focus,
@@ -2044,6 +2050,7 @@ else { //default: white
 	input[type=email].txt:hover:focus-visible,
 	label.txt:hover:focus-visible,
 	select.formfld:hover:focus-visible,
+	.formfld:is(.recording_select_trigger, .recording_select_search):hover:focus-visible,
 	textarea.formfld:hover:focus-visible,
 	input[type=text].formfld:hover:focus-visible,
 	input[type=number].formfld:hover:focus-visible,
@@ -4005,6 +4012,106 @@ else { //default: white
 	i.ace_control:hover {
 		opacity: 1.0;
 		}
+
+
+/* Searchable recording selects (adapted from upstream #8017/#8023). */
+	.recording_select_wrapper {
+		display: inline-block;
+		max-width: 100%;
+		margin: 1px;
+		vertical-align: middle;
+	}
+	.recording_select_wrapper[hidden] { display: none !important; }
+	select.recording_select_native {
+		position: absolute !important;
+		visibility: hidden !important;
+		pointer-events: none !important;
+	}
+	button.formfld.recording_select_trigger {
+		appearance: none;
+		position: relative;
+		box-sizing: border-box;
+		width: 100%;
+		margin: 0;
+		padding-inline-end: 23px;
+		text-align: start;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+		cursor: pointer;
+	}
+	.recording_select_trigger::after {
+		content: '';
+		position: absolute;
+		inset-inline-end: 9px;
+		top: 50%;
+		width: 6px;
+		height: 6px;
+		border: solid currentColor;
+		border-width: 0 1.5px 1.5px 0;
+		transform: translateY(-70%) rotate(45deg);
+		pointer-events: none;
+	}
+	.recording_select_trigger:disabled { cursor: default; opacity: 0.6; }
+	.recording_select_panel {
+		position: fixed;
+		z-index: 10000;
+		background: <?=$input_background_color?>;
+		color: <?=$input_text_color?>;
+		font-family: <?=$input_text_font?>;
+		font-size: <?=$input_text_size?>;
+		border: <?=$input_border_size?> <?=$input_border_style?> <?=$input_border_color?>;
+		border-radius: 4px;
+		box-shadow: 0 4px 8px rgba(0,0,0,0.16);
+		box-sizing: border-box;
+		padding: 4px;
+	}
+	input[type=search].formfld.recording_select_search {
+		box-sizing: border-box;
+		width: 100%;
+		margin: 0 0 4px;
+		text-align: start;
+	}
+	.recording_select_results {
+		max-height: min(260px, 40vh);
+		overflow: auto;
+	}
+	.recording_select_item {
+		display: block;
+		box-sizing: border-box;
+		width: 100%;
+		padding: 7px 10px;
+		text-align: start;
+		border: none;
+		border-radius: 3px;
+		background: transparent;
+		color: inherit;
+		font: inherit;
+		cursor: pointer;
+	}
+	.recording_select_item:hover,
+	.recording_select_item:focus-visible,
+	.recording_select_item[aria-pressed="true"] {
+		background-color: <?=$table_row_background_color_hover ?: $table_row_background_color_medium?>;
+	}
+	.recording_select_group {
+		padding: 4px 10px;
+		font-weight: bold;
+	}
+	.recording_select_section > .recording_select_group {
+		position: sticky;
+		top: 0;
+		z-index: 1;
+		background: <?=$input_background_color?>;
+	}
+	.recording_select_section > .recording_select_item {
+		scroll-margin-top: calc(1.5em + 8px);
+	}
+	.recording_select_add {
+		font-weight: bold;
+		border-bottom: 1px solid <?=$input_border_color?>;
+		margin-bottom: 4px;
+	}
 
 <?php
 
