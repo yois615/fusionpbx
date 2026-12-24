@@ -187,9 +187,9 @@ survey_answers = {};
                 if tonumber(gender_num) ~= nil and tonumber(gender_num) > 0 and tonumber(gender_num) < 3 then
                     exit = true;
                     if tonumber(gender_num) == 1 then
-                        gender = "male";
-                    else
                         gender = "female";
+                    else
+                        gender = "male";
                     end
                 else
                     tries = tries + 1;
